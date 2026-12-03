@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   approvalPermissionReply,
@@ -120,7 +122,11 @@ test("maps OpenCode file reads to BB's native read row", () => {
 });
 
 test("maps a read of a directory to BB's native file-list row", () => {
-  assert.equal(toolRow("read", { filePath: "." }, "/tmp").item.type, "search");
+  // The workspace must be a real directory on every platform.
+  assert.equal(
+    toolRow("read", { filePath: "." }, tmpdir()).item.type,
+    "search",
+  );
 });
 
 test("maps OpenCode searches and commands to native BB rows", () => {
@@ -259,8 +265,12 @@ test("falls back to the configured BB skill file when OpenCode has not discovere
       skillFiles: new Map([["review", "/tmp/bb-skills/review/SKILL.md"]]),
     },
   );
+  // On Windows the absolute path gains a drive letter in its file URL.
   assert.deepEqual(body.files, [
-    { uri: "file:///tmp/bb-skills/review/SKILL.md", name: "review/SKILL.md" },
+    {
+      uri: pathToFileURL("/tmp/bb-skills/review/SKILL.md").href,
+      name: "review/SKILL.md",
+    },
   ]);
   assert.equal(body.skills, undefined);
 });

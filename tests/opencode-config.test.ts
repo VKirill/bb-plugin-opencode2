@@ -141,9 +141,13 @@ test("writes only on change, keeps the file mode, and reverses", async () => {
   const original = cases["no permissions key"];
   writeFileSync(path, original);
   chmodSync(path, 0o600);
+  // Windows has no POSIX permission bits (chmod only toggles read-only), so
+  // compare against the mode the file really had before the edit.
+  const mode = statSync(path).mode & 0o777;
+  if (process.platform !== "win32") assert.equal(mode, 0o600);
   assert.equal(await syncBbToolsRule(true, path), "added");
   assert.equal(await syncBbToolsRule(true, path), "unchanged");
-  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(statSync(path).mode & 0o777, mode);
   assert.equal(await syncBbToolsRule(false, path), "removed");
   assert.equal(readFileSync(path, "utf8"), original);
   assert.equal(await syncBbToolsRule(false, path), "unchanged");

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { delimiter } from "node:path";
 import test from "node:test";
 import type { BridgeToolCallRequest } from "@get-bb/plugin-sdk/provider-bridge";
 import { fileURLToPath } from "node:url";
@@ -117,12 +118,15 @@ test("uses the documented session-instructions entry instead of unsupported prom
 test("builds a codex-style session environment with bb on PATH", () => {
   const variables = sessionEnvironmentVariables({
     hostEnv: {
-      PATH: "/usr/bin:/bin",
+      PATH: ["/usr/bin", "/bin"].join(delimiter),
       HOME: "/Users/e",
       BB_SECRET: "x",
       NODE_ENV: "production",
     },
-    bridgeEnvVars: { EXTRA: "1", PATH: "/custom/bin:/usr/bin" },
+    bridgeEnvVars: {
+      EXTRA: "1",
+      PATH: ["/custom/bin", "/usr/bin"].join(delimiter),
+    },
     bbBinDir: "/Applications/bb.app/dist",
   });
   assert.equal(variables.HOME, "/Users/e");
@@ -131,7 +135,7 @@ test("builds a codex-style session environment with bb on PATH", () => {
   assert.equal(variables.NODE_ENV, undefined);
   assert.equal(
     variables.PATH,
-    "/Applications/bb.app/dist:/custom/bin:/usr/bin",
+    ["/Applications/bb.app/dist", "/custom/bin", "/usr/bin"].join(delimiter),
   );
 });
 
@@ -160,10 +164,10 @@ test("removes incidental credentials from the OpenCode shell environment", () =>
 
 test("does not duplicate the bb directory already on PATH", () => {
   const variables = sessionEnvironmentVariables({
-    hostEnv: { PATH: "/bb/dist:/usr/bin" },
+    hostEnv: { PATH: ["/bb/dist", "/usr/bin"].join(delimiter) },
     bbBinDir: "/bb/dist",
   });
-  assert.equal(variables.PATH, "/bb/dist:/usr/bin");
+  assert.equal(variables.PATH, ["/bb/dist", "/usr/bin"].join(delimiter));
 });
 
 test("uses the session environment endpoint with the full variable map", () => {

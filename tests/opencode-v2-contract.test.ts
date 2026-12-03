@@ -1,5 +1,6 @@
 // Request and event shapes verified against a live OpenCode v2.0.27 service.
 import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
 import test from "node:test";
 import {
   dynamicToolRow,
@@ -306,7 +307,11 @@ test("builds file-change rows from OpenCode's edit metadata patches", () => {
       "/repo",
     ),
     [
-      { path: "src/a.ts", kind: "update", diff: "@@ -1 +1 @@\n-a\n+b\n" },
+      {
+        path: join("src", "a.ts"),
+        kind: "update",
+        diff: "@@ -1 +1 @@\n-a\n+b\n",
+      },
       { path: "new.ts", kind: "add" },
       { path: "old.ts", kind: "delete" },
     ],
@@ -330,9 +335,13 @@ test("builds file-change rows from OpenCode's edit metadata patches", () => {
 });
 
 test("reports touched files relative to the workspace", () => {
-  assert.equal(workspacePath("/repo", "/repo/src/a.ts"), "src/a.ts");
-  assert.equal(workspacePath("/repo", "src/a.ts"), "src/a.ts");
-  assert.equal(workspacePath("/repo", "/elsewhere/b.ts"), "/elsewhere/b.ts");
+  // Paths come back in the platform's own spelling (backslashes, drive).
+  assert.equal(workspacePath("/repo", "/repo/src/a.ts"), join("src", "a.ts"));
+  assert.equal(workspacePath("/repo", "src/a.ts"), join("src", "a.ts"));
+  assert.equal(
+    workspacePath("/repo", "/elsewhere/b.ts"),
+    resolve("/elsewhere/b.ts"),
+  );
 });
 
 test("renders BB dynamic tool calls as the BB tool", () => {
